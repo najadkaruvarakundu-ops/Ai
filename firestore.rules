@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguageMode(mode) {
+      return mode is string && mode in ['AUTO_BILINGUAL', 'ENGLISH', 'MALAYALAM'];
+    }
+
+    function isValidPersonalityPreset(preset) {
+      return preset is string && preset in [
+        'WARM_COMPANION',
+        'EXECUTIVE_PRO',
+        'WITTY_CREATIVE',
+        'MALAYALI_BUDDY',
+        'CUSTOM'
+      ];
+    }
+
+    function isValidAssistantSettings(data) {
+      return isValidLanguageMode(data.languageMode) &&
+             data.voiceProfileId is string && data.voiceProfileId.size() >= 1 && data.voiceProfileId.size() <= 64 &&
+             data.englishTtsVoiceName is string && data.englishTtsVoiceName.size() <= 160 &&
+             data.malayalamTtsVoiceName is string && data.malayalamTtsVoiceName.size() <= 160 &&
+             data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 2.0 &&
+             data.speechPitch is number && data.speechPitch >= 0.5 && data.speechPitch <= 2.0 &&
+             isValidPersonalityPreset(data.personalityPreset) &&
+             data.customInstructions is string && data.customInstructions.size() <= 1000 &&
+             data.autoSpeakEnabled is bool &&
+             data.autoMemoryEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatSession(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 400 &&
+             isValidLanguageMode(data.languageTag) &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.role is string && data.role in ['user', 'assistant'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 16000 &&
+             data.languageCode is string && data.languageCode.size() >= 1 && data.languageCode.size() <= 20 &&
+             data.voiceInputUsed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMemoryItem(data) {
+      return data.fact is string && data.fact.size() >= 1 && data.fact.size() <= 400 &&
+             data.category is string && data.category in ['PERSONAL', 'PREFERENCE', 'GOAL', 'LANGUAGE', 'CONTEXT'] &&
+             data.source is string && data.source in ['AUTO', 'MANUAL'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // User settings: /users/{userId}/settings/{settingId}
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && settingId == 'preferences';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       incoming().keys().hasAll([
+                         'languageMode',
+                         'voiceProfileId',
+                         'englishTtsVoiceName',
+                         'malayalamTtsVoiceName',
+                         'speechRate',
+                         'speechPitch',
+                         'personalityPreset',
+                         'customInstructions',
+                         'autoSpeakEnabled',
+                         'autoMemoryEnabled',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'languageMode',
+                         'voiceProfileId',
+                         'englishTtsVoiceName',
+                         'malayalamTtsVoiceName',
+                         'speechRate',
+                         'speechPitch',
+                         'personalityPreset',
+                         'customInstructions',
+                         'autoSpeakEnabled',
+                         'autoMemoryEnabled',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidAssistantSettings(incoming());
+
+      allow update: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       isValidAssistantSettings(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'languageMode',
+                         'voiceProfileId',
+                         'englishTtsVoiceName',
+                         'malayalamTtsVoiceName',
+                         'speechRate',
+                         'speechPitch',
+                         'personalityPreset',
+                         'customInstructions',
+                         'autoSpeakEnabled',
+                         'autoMemoryEnabled',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && settingId == 'preferences';
+    }
+
+    // Chat sessions: /users/{userId}/sessions/{sessionId}
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(sessionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().keys().hasAll([
+                         'title',
+                         'lastMessagePreview',
+                         'languageTag',
+                         'messageCount',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title',
+                         'lastMessagePreview',
+                         'languageTag',
+                         'messageCount',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidChatSession(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       isValidChatSession(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title',
+                         'lastMessagePreview',
+                         'languageTag',
+                         'messageCount',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+
+      // Messages subcollection: /users/{userId}/sessions/{sessionId}/messages/{messageId}
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+        allow list: if isOwner(userId) && isValidId(sessionId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'role',
+                           'content',
+                           'languageCode',
+                           'voiceInputUsed',
+                           'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'role',
+                           'content',
+                           'languageCode',
+                           'voiceInputUsed',
+                           'createdAt'
+                         ]) &&
+                         isValidChatMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/sessions/$(sessionId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId) && isValidId(messageId);
+      }
+    }
+
+    // Personal Memory Vault: /users/{userId}/memories/{memoryId}
+    match /users/{userId}/memories/{memoryId} {
+      allow get: if isOwner(userId) && isValidId(memoryId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(memoryId) &&
+                       incoming().keys().hasAll([
+                         'fact',
+                         'category',
+                         'source',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'fact',
+                         'category',
+                         'source',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidMemoryItem(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(memoryId) &&
+                       isValidMemoryItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fact',
+                         'category',
+                         'source',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(memoryId);
+    }
+  }
+}

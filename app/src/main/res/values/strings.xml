@@ -1,0 +1,78 @@
+<resources>
+    <string name="app_name">Sonu AI</string>
+    <string name="sonu_brand_title">SONU AI</string>
+    <string name="sonu_tagline">Personal Bilingual Voice Intelligence</string>
+    <string name="sonu_tagline_ml">നിങ്ങളുടെ വ്യക്തിഗത AI സഹായി</string>
+
+    <!-- Navigation -->
+    <string name="nav_assistant">Assistant</string>
+    <string name="nav_history">History</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Auth -->
+    <string name="auth_headline">Meet SONU AI</string>
+    <string name="auth_subtitle">Seamless Malayalam &amp; English voice conversations, persistent personal memory, and customizable voices—synced securely to your account.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Connecting to Google…</string>
+    <string name="auth_feature_bilingual">Malayalam &amp; English</string>
+    <string name="auth_feature_voice">Natural Voice I/O</string>
+    <string name="auth_feature_memory">Cloud Memory</string>
+
+    <!-- Chat & Voice -->
+    <string name="chat_input_placeholder">Ask SONU anything in English or മലയാളം…</string>
+    <string name="chat_new_session">New Chat</string>
+    <string name="chat_listening">Listening…</string>
+    <string name="chat_speaking">Speaking…</string>
+    <string name="chat_thinking">SONU is thinking…</string>
+    <string name="chat_stop_speaking">Stop Voice</string>
+    <string name="chat_mic_permission_title">Microphone Access Needed</string>
+    <string name="chat_mic_permission_body">SONU AI uses your microphone only while you actively speak to transcribe English and Malayalam voice queries.</string>
+    <string name="chat_mic_permission_grant">Allow Microphone</string>
+    <string name="chat_mic_permission_settings">Open Settings</string>
+    <string name="chat_mic_permission_denied">Microphone permission is needed for voice input. You can still type or grant it in Settings.</string>
+    <string name="chat_empty_greeting">നമസ്കാരം! How can I help today?</string>
+    <string name="chat_empty_subtitle">Speak naturally in Malayalam, English, or Manglish. Tap the glowing orb or pick a prompt below.</string>
+
+    <!-- History -->
+    <string name="history_title">Chat History</string>
+    <string name="history_subtitle">Synced conversations across devices</string>
+    <string name="history_empty_title">No Conversations Yet</string>
+    <string name="history_empty_body">Start chatting with SONU AI in Malayalam or English and your threads will appear here.</string>
+    <string name="history_delete_confirm">Delete conversation</string>
+
+    <!-- Memory -->
+    <string name="memory_title">Personal Memory</string>
+    <string name="memory_subtitle">Facts SONU remembers about you</string>
+    <string name="memory_add_hint">Add a personal fact (e.g., I live in Kochi, I prefer concise replies)</string>
+    <string name="memory_add_button">Save Memory</string>
+    <string name="memory_empty_title">Your Memory Vault is Empty</string>
+    <string name="memory_empty_body">SONU automatically learns preferences you share during conversations, or you can add facts directly above.</string>
+    <string name="memory_auto_badge">Auto-learned</string>
+    <string name="memory_manual_badge">Added by you</string>
+
+    <!-- Settings -->
+    <string name="settings_title">SONU Studio</string>
+    <string name="settings_subtitle">Voice, personality &amp; language controls</string>
+    <string name="settings_section_language">Conversation Language</string>
+    <string name="settings_section_voice">Assistant Voice</string>
+    <string name="settings_section_personality">Assistant Personality</string>
+    <string name="settings_section_memory">Memory &amp; Account</string>
+    <string name="settings_custom_prompt_label">Custom Personality Instructions</string>
+    <string name="settings_custom_prompt_hint">e.g. Address me as Boss, mix friendly Malayalam phrases, keep answers under 3 sentences…</string>
+    <string name="settings_auto_speak">Auto-speak responses</string>
+    <string name="settings_auto_memory">Auto-remember facts from chat</string>
+    <string name="settings_test_voice">Preview Voice</string>
+    <string name="settings_save">Save Changes</string>
+    <string name="settings_sign_out">Sign Out</string>
+
+    <!-- Accessibility descriptions -->
+    <string name="cd_sonu_orb">SONU AI holographic core</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_voice_input">Start or stop voice input</string>
+    <string name="cd_speak_message">Read message aloud</string>
+    <string name="cd_new_chat">Start new chat</string>
+    <string name="cd_delete_item">Delete item</string>
+    <string name="cd_stop_voice">Stop speaking</string>
+    <string name="cd_copy_message">Copy message</string>
+</resources>

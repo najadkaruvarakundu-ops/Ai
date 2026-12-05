@@ -1,0 +1,163 @@
+name: SONU AI Android Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build-debug-apk:
+    name: Test & Build Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set Up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Pre-Install SDK Packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36.1" || sdkmanager "platform-tools" "platforms;android-36" || true
+
+      - name: Set Up Gradle & Caching
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
+
+      - name: Cache Robolectric Android Runtime Jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-m2-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-m2-${{ runner.os }}-
+
+      - name: Verify Gradle Project Structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          for required in gradlew settings.gradle.kts build.gradle.kts app/build.gradle.kts gradle/wrapper/gradle-wrapper.properties; do
+            if [ ! -f "$required" ]; then
+              echo "::error::Missing required Gradle file: $required"
+              exit 1
+            fi
+          done
+          chmod +x ./gradlew
+
+      - name: Prepare Firebase Configuration
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
+            if ! python3 -c 'import base64, json, os; raw = os.environ["GOOGLE_SERVICES_JSON"].strip(); data = raw.encode("utf-8") if raw.startswith("{") else base64.b64decode("".join(raw.split())); json.loads(data.decode("utf-8")); open("app/google-services.json", "wb").write(data)'; then
+              echo "::error::GOOGLE_SERVICES_JSON secret is neither valid JSON nor valid base64-encoded JSON."
+              rm -f app/google-services.json
+              exit 1
+            fi
+            echo "Loaded app/google-services.json from GitHub Actions secret."
+          elif [ -f app/google-services.json ]; then
+            echo "Using repository app/google-services.json."
+          else
+            echo "::warning::app/google-services.json not found. Build will proceed with googleServices.missing.passthrough=true, but Firebase Auth/Firestore/AI Logic require GOOGLE_SERVICES_JSON secret at runtime."
+          fi
+
+      - name: Prepare Debug Keystore
+        shell: bash
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > debug.keystore
+            if ! keytool -list -keystore debug.keystore -storepass android >/dev/null 2>&1; then
+              echo "::error::DEBUG_KEYSTORE_BASE64 did not decode to a valid keystore with password 'android'."
+              rm -f debug.keystore
+              exit 1
+            fi
+            echo "Decoded debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
+          elif [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n ' < debug.keystore.base64 | base64 --decode > debug.keystore
+            echo "Decoded debug.keystore from repository debug.keystore.base64."
+          elif [ ! -f debug.keystore ]; then
+            echo "::warning::No DEBUG_KEYSTORE_BASE64 secret found. Generating an ephemeral CI debug.keystore (Firebase Google Sign-In requires the registered SHA-1 debug keystore via DEBUG_KEYSTORE_BASE64)."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Run Unit Tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Upload Unit Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonu-ai-unit-test-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Verify APK Output & Write Summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Expected Debug APK not found at $APK_PATH"
+            exit 1
+          fi
+          APK_SIZE="$(du -h "$APK_PATH" | cut -f1)"
+          APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+          {
+            echo "### SONU AI Debug APK Build Summary"
+            echo "- **Artifact:** \`sonu-ai-debug-apk\` (\`app-debug.apk\`)"
+            echo "- **Size:** ${APK_SIZE}"
+            echo "- **SHA-256:** \`${APK_SHA256}\`"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonu-ai-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "AssistantSettings": {
+      "title": "AssistantSettings",
+      "description": "User's customized SONU AI voice, language, personality, and memory preferences.",
+      "type": "object",
+      "properties": {
+        "languageMode": {
+          "type": "string",
+          "enum": ["AUTO_BILINGUAL", "ENGLISH", "MALAYALAM"],
+          "description": "Preferred conversation language mode."
+        },
+        "voiceProfileId": {
+          "type": "string",
+          "description": "Selected SONU voice preset identifier."
+        },
+        "englishTtsVoiceName": {
+          "type": "string",
+          "description": "Optional system TTS voice name for English output."
+        },
+        "malayalamTtsVoiceName": {
+          "type": "string",
+          "description": "Optional system TTS voice name for Malayalam output."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "Voice speaking speed multiplier between 0.5 and 2.0."
+        },
+        "speechPitch": {
+          "type": "number",
+          "description": "Voice pitch multiplier between 0.5 and 2.0."
+        },
+        "personalityPreset": {
+          "type": "string",
+          "enum": ["WARM_COMPANION", "EXECUTIVE_PRO", "WITTY_CREATIVE", "MALAYALI_BUDDY", "CUSTOM"],
+          "description": "Selected assistant personality preset."
+        },
+        "customInstructions": {
+          "type": "string",
+          "description": "Custom persona instructions appended to SONU AI system prompt."
+        },
+        "autoSpeakEnabled": {
+          "type": "boolean",
+          "description": "Whether SONU automatically speaks new responses aloud."
+        },
+        "autoMemoryEnabled": {
+          "type": "boolean",
+          "description": "Whether SONU automatically extracts and saves personal facts from conversations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "languageMode",
+        "voiceProfileId",
+        "englishTtsVoiceName",
+        "malayalamTtsVoiceName",
+        "speechRate",
+        "speechPitch",
+        "personalityPreset",
+        "customInstructions",
+        "autoSpeakEnabled",
+        "autoMemoryEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "A synced conversation thread between the user and SONU AI.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short title summarizing the conversation."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Latest message preview snippet."
+        },
+        "languageTag": {
+          "type": "string",
+          "enum": ["AUTO_BILINGUAL", "ENGLISH", "MALAYALAM"],
+          "description": "Language mode used in the session."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of messages in this session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Session creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Session last activity server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "title",
+        "lastMessagePreview",
+        "languageTag",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "An individual user or assistant message within a chat session.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Sender role."
+        },
+        "content": {
+          "type": "string",
+          "description": "Message text in Malayalam, English, or bilingual script."
+        },
+        "languageCode": {
+          "type": "string",
+          "description": "Detected or active language code (en, ml, bilingual)."
+        },
+        "voiceInputUsed": {
+          "type": "boolean",
+          "description": "True when captured via voice input."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Message creation server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "role",
+        "content",
+        "languageCode",
+        "voiceInputUsed",
+        "createdAt"
+      ]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "A persistent personal memory fact remembered by SONU AI.",
+      "type": "object",
+      "properties": {
+        "fact": {
+          "type": "string",
+          "description": "Concise personal fact or preference."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PERSONAL", "PREFERENCE", "GOAL", "LANGUAGE", "CONTEXT"],
+          "description": "Memory category tag."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["AUTO", "MANUAL"],
+          "description": "Whether auto-learned from chat or added manually."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "fact",
+        "category",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AssistantSettings" },
+      "description": "Per-user SONU AI settings document (preferences)."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "Per-user synced chat conversation threads."
+    },
+    "/users/{userId}/sessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user's chat session."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "Per-user persistent memory facts remembered by SONU AI."
+    }
+  }
+}
