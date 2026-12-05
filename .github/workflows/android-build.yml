@@ -54,6 +54,7 @@ jobs:
       - name: Set Up Gradle & Caching
         uses: gradle/actions/setup-gradle@v4
         with:
+          gradle-version: '9.3.1'
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
 
       - name: Cache Robolectric Android Runtime Jars
@@ -68,13 +69,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for required in gradlew settings.gradle.kts build.gradle.kts app/build.gradle.kts gradle/wrapper/gradle-wrapper.properties; do
+          for required in settings.gradle.kts build.gradle.kts app/build.gradle.kts gradle/wrapper/gradle-wrapper.properties; do
             if [ ! -f "$required" ]; then
               echo "::error::Missing required Gradle file: $required"
               exit 1
             fi
           done
-          chmod +x ./gradlew
 
       - name: Prepare Firebase Configuration
         shell: bash
@@ -126,7 +126,7 @@ jobs:
           fi
 
       - name: Run Unit Tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: gradle :app:testDebugUnitTest --stacktrace
 
       - name: Upload Unit Test Reports
         if: always()
@@ -140,7 +140,7 @@ jobs:
           retention-days: 14
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: gradle :app:assembleDebug --stacktrace
 
       - name: Verify APK Output & Write Summary
         shell: bash
