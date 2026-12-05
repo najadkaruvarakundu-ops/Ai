@@ -35,14 +35,24 @@ jobs:
           java-version: '21'
 
       - name: Set Up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36.1
+            build-tools;36.0.0
 
-      - name: Accept Android SDK Licenses & Pre-Install SDK Packages
+      - name: Accept Android SDK Licenses & Verify SDK Packages
         shell: bash
         run: |
           set -euo pipefail
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36.1" || sdkmanager "platform-tools" "platforms;android-36" || true
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR/platforms/android-36.1" ]; then
+            sdkmanager "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+          fi
+          test -d "$SDK_DIR/platforms/android-36.1"
+          test -d "$SDK_DIR/build-tools/36.0.0"
 
       - name: Set Up Gradle & Caching
         uses: gradle/actions/setup-gradle@v4
