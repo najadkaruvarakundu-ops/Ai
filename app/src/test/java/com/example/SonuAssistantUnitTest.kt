@@ -210,6 +210,69 @@ class SonuAssistantUnitTest {
         settingsJob.cancel()
     }
 
+    @Test
+    fun `app check strategy selects debug provider for injected tokens and recaptcha for standalone debug or release APKs`() {
+        // 1. Debug build with launch Intent debug token (AI Studio emulator / adb)
+        assertEquals(
+            com.example.core.firebase.AppCheckProviderStrategy.DEBUG_WITH_INTENT_TOKEN,
+            com.example.core.firebase.resolveAppCheckStrategy(
+                isDebugBuild = true,
+                intentDebugToken = "test-debug-token",
+                hasExplicitlyInjectedDebugToken = false,
+                hasPersistedDebugSecret = false,
+                recaptchaSiteKey = "site-key"
+            )
+        )
+
+        // 2. Debug build relaunched after an explicitly injected debug token was persisted
+        assertEquals(
+            com.example.core.firebase.AppCheckProviderStrategy.DEBUG_WITH_PERSISTED_TOKEN,
+            com.example.core.firebase.resolveAppCheckStrategy(
+                isDebugBuild = true,
+                intentDebugToken = null,
+                hasExplicitlyInjectedDebugToken = true,
+                hasPersistedDebugSecret = true,
+                recaptchaSiteKey = "site-key"
+            )
+        )
+
+        // 3. Standalone debug APK on physical device (no injected token, even if stale unregistered UUID exists)
+        assertEquals(
+            com.example.core.firebase.AppCheckProviderStrategy.RECAPTCHA,
+            com.example.core.firebase.resolveAppCheckStrategy(
+                isDebugBuild = true,
+                intentDebugToken = null,
+                hasExplicitlyInjectedDebugToken = false,
+                hasPersistedDebugSecret = true,
+                recaptchaSiteKey = "site-key"
+            )
+        )
+
+        // 4. Release build NEVER uses debug provider even if an intent extra is passed
+        assertEquals(
+            com.example.core.firebase.AppCheckProviderStrategy.RECAPTCHA,
+            com.example.core.firebase.resolveAppCheckStrategy(
+                isDebugBuild = false,
+                intentDebugToken = "ignored-in-release",
+                hasExplicitlyInjectedDebugToken = true,
+                hasPersistedDebugSecret = true,
+                recaptchaSiteKey = "site-key"
+            )
+        )
+
+        // 5. Debug fallback when neither debug token nor reCAPTCHA site key exists
+        assertEquals(
+            com.example.core.firebase.AppCheckProviderStrategy.DEBUG_FALLBACK,
+            com.example.core.firebase.resolveAppCheckStrategy(
+                isDebugBuild = true,
+                intentDebugToken = null,
+                hasExplicitlyInjectedDebugToken = false,
+                hasPersistedDebugSecret = false,
+                recaptchaSiteKey = null
+            )
+        )
+    }
+
     private class FakeAiEngine(
         private val replyChunks: List<String>,
         private val extractedMemories: List<ExtractedMemory>
